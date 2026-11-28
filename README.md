@@ -6,7 +6,7 @@ Locked-Structure Multi-Policy Desk on WealthLab.
 - `docs/schemas/` — frozen JSON schemas (ConfigCertificate, DecisionLogEntry)
 - `docs/contracts/` — mathematical and operational contracts, including `phase-0-freeze.md`
 - `docs/plan/` — technical implementation plan
-- `reference/desk/` — deterministic reference through phase 10 (BOCD, Kalman, controller, gate, sizing, policies, oracle, degraded modes, health stream, structural lock, control regions, calibration ledger)
+- `reference/desk/` — deterministic reference through phase 10, plus schema-1.0 certificate, ADR paper result, and nightly tape (innovation still fails)
 - `calibration/` — pure-noise sets and control-region definitions
 - `tests/` — synthetic-shift and reconciliation tests
 
