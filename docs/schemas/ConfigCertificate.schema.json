@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vetodesk/schemas/ConfigCertificate-1.0.json",
+  "title": "ConfigCertificate",
+  "description": "Versioned, signed configuration certificate for the Locked-Structure Multi-Policy Desk. Schema 1.0. Sole source of truth for active parameters; loaded atomically by ConfigController after signature and dry-run verification.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "certificate_id",
+    "issued_at",
+    "kalman_parameters",
+    "control_region_definition_hash",
+    "pure_noise_calibration",
+    "innovation_test",
+    "hysteresis_bars",
+    "yellow_thresholds",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "certificate_id": { "type": "string", "format": "uuid" },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "previous_certificate_id": { "type": ["string", "null"], "format": "uuid" },
+    "kalman_parameters": {
+      "type": "object",
+      "required": ["base_qr_ratio", "volatility_exponent", "bocd_modulation_strength"],
+      "properties": {
+        "base_qr_ratio": { "type": "number", "exclusiveMinimum": 0, "description": "Single constrained Q/R base ratio" },
+        "volatility_exponent": { "type": "number" },
+        "bocd_modulation_strength": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "control_region_definition_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "description": "SHA-256 of the versioned control-region definition" },
+    "pure_noise_calibration": {
+      "type": "object",
+      "required": ["false_acceptance_rate", "sample_size", "tolerance", "calibrated_at"],
+      "properties": {
+        "false_acceptance_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sample_size": { "type": "integer", "minimum": 1 },
+        "tolerance": { "type": "number", "minimum": 0 },
+        "calibrated_at": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "innovation_test": {
+      "type": "object",
+      "required": ["passed", "test_name", "p_value_or_statistic", "tested_at"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "test_name": { "type": "string", "description": "e.g. Kolmogorov-Smirnov" },
+        "p_value_or_statistic": { "type": "number" },
+        "tested_at": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "hysteresis_bars": { "type": "integer", "minimum": 1, "description": "Minimum bars a condition must persist for operator status change" },
+    "yellow_thresholds": {
+      "type": "object",
+      "description": "Versioned graduated yellow level thresholds",
+      "additionalProperties": { "type": "number" }
+    },
+    "event_catalog_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "signature": { "type": "string", "description": "Cryptographic signature over the certificate content" },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}
