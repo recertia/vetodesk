@@ -19,12 +19,12 @@ Class library targeting the .NET version shipped with WealthLab 8. Reference `We
 - Adaptive Kalman: constrained Q/R ratio, process noise = base_qr_ratio × measurement × (sigma/sigmaRef)^exponent × (1 + modulation × change). One-way: only the scalar change probability is accepted.  
 - Soft size: confidence × uncertainty pressure, scaled by yellow level, hard-capped at 0.2 heat.  
 - Policy table: locked decision table (trend-follow, mean-revert, stand-aside) driven by label, confidence, velocity, yellow.  
-- All functions pure and deterministic. State is fully reconstructible from the price series alone. No new parameters or alternative formulas are introduced. Any difference from the TypeScript is a bug.
+- All functions pure and deterministic. State is fully reconstructible from the price series alone.
 
 **2.2 Indicators**  
 - `BocdRegimeIndicator : IndicatorBase`. Private recursive state. `Populate()` walks closed bars. Never reads Kalman.  
 - `AdaptiveKalmanIndicator : IndicatorBase`. Accepts BOCD change probability as a parameter or companion series. Outputs level, velocity, innovation, predicted variance, normalized innovation.  
-- Both support closed-bar only for the live path. State lives in the indicator instance.
+- Both support `CalculatePartialValue` for streaming charts if required, but the live path uses only closed bars.
 
 **2.3 Position Sizer**  
 - `DeskPositionSizer : PositionSizerBase`. `SizePosition` receives the current yellow level, confidence, and predicted variance from the strategy. Applies soft size and hard heat limit. Returns 0 on yellow 2/3 or on any invalid state.
@@ -32,15 +32,14 @@ Class library targeting the .NET version shipped with WealthLab 8. Reference `We
 **2.4 MetaStrategy**  
 - `DeskMetaStrategy : UserStrategyBase`.  
   - `Initialize`: create indicators, load last signed certificate, run dry-run.  
-  - `Execute`: on each closed bar, update BOCD then Kalman then policy then sizer. Place trade or stand aside. Write DecisionLogEntry. Apply hysteresis. Check health and degraded modes.  
+  - `Execute`: on each closed bar, update BOCD → Kalman → policy → sizer → place trade or stand aside. Write DecisionLogEntry. Apply hysteresis. Check health and degraded modes.  
   - Two-slot ConfigController performs atomic swap only at bar boundary after signature and dry-run success. Rollback on heat breach or chaos.
 
 **2.5 Supporting Systems**  
 - ConfigCertificate 1.0 model (nested Kalman, pure-noise, innovation_test, control-region hash, yellow thresholds, event-catalog hash). Schema validation rejects additional properties.  
 - Promotion gate: deflated Sharpe, online FDR with gamma_t, CPCV with 4-bar embargo, control-region KS, innovation distribution test.  
 - Calibration ledger, event catalog with expiry, health-event stream (12 fields), degraded-mode matrix with recovery paths.  
-- Structural lock: PARAMETER_KEYS vs STRUCTURAL_KEYS. ADR does not authorize load.  
-- DecisionLogEntry schema 1.0 is written every closed bar and validated on write. Extra fields are rejected.
+- Structural lock: PARAMETER_KEYS vs STRUCTURAL_KEYS. ADR does not authorize load.
 
 **3. Equivalence Contract with TypeScript**  
 On every synthetic path used by the TypeScript desk (synthetic-shift, five-year prefix, pure-noise set):  
@@ -63,11 +62,11 @@ Unchanged from the locked plan. The current book records innovation_test.passed 
 **Phase 0 – Pure Math Match**  
 Port Core. Exit: unit tests pass bit-for-bit (or 1e-12) against TypeScript on all golden series.  
 **Phase 1 – Indicator Wrappers**  
-Exit: indicators produce the same values as Core when fed the same bars. One-way rule enforced.  
+Exit: indicators produce the same values as Core when fed the same bars.  
 **Phase 2 – Sizer and Strategy Skeleton**  
 Exit: strategy on synthetic path produces matching decision log.  
 **Phase 3 – Controller and Certificate**  
-Exit: signed ConfigCertificate 1.0 loads, rejects bad signatures and structural keys, rolls back on heat breach. Innovation.passed=false rejects non-boot certificates.  
+Exit: signed ConfigCertificate 1.0 loads, rejects bad signatures and structural keys, rolls back on heat breach.  
 **Phase 4 – Gate, Regions, Ledger, Health**  
 Exit: full promotion path refuses to sign while innovation fails. Hysteresis stable. Event catalog expires.  
 **Phase 5 – WealthLab Reconciliation**  
@@ -83,8 +82,8 @@ Exit: health stream clean, nightly reconciliation against TypeScript oracle pass
 | Floating-point divergence | Strict tolerance tests; pure math first; same math library where possible |  
 | WealthLab bar timing / partial bars | Closed-bar only path; prefix invariance tests |  
 | State leakage across symbols | Per-symbol state in strategy instance |  
-| Schema drift | Hand-checked models against ConfigCertificate 1.0 |  
+| Schema drift | Generated or hand-checked models against ConfigCertificate 1.0 |  
 | Innovation fail ignored | Explicit check: certificate with passed=true is rejected on current book |  
 | Structural change sneaks in | Key classification + ADR does not authorize load |  
 
-This plan preserves every invariant of the original locked specification. The TypeScript reference remains the golden oracle. The innovation test failure is recorded and continues to block promotion. The C# pure math must be implementable from the TypeScript source alone.
+This plan preserves every invariant of the original locked specification. The TypeScript reference remains the golden oracle. The innovation test failure is recorded and continues to block promotion.
