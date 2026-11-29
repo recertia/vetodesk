@@ -16,8 +16,10 @@
 - BOCD observation model and residual
 - One-way BOCD → Kalman dependency
 - Hysteresis (4 bars)
-- Hard heat cap (0.2)
 - Architecture (pure recursive BOCD, two-state adaptive Kalman, hard PositionSizer)
+
+## Unfrozen 2026-11-29
+- Hard heat is no longer a locked cap. It is the Max Heat strategy slider. It opens at 0.2 and can be set from 0.05 to 0.5 before a backtest. See `docs/contracts/slider-parameters.md`.
 
 This is a gated parameter proposal. Full recomputation of KS (already passes both books locally), pure-noise false-acceptance, CPCV, deflated Sharpe, and online FDR is required before any ConfigCertificate is signed. Dual TypeScript / C# match on gated fields is required.
 
