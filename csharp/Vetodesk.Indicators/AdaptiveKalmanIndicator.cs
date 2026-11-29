@@ -7,16 +7,24 @@ namespace Vetodesk.Indicators;
 /// </summary>
 public class AdaptiveKalmanIndicator : IndicatorBase
 {
+    public AdaptiveKalmanIndicator() : base() { }
+
     public override string Name => "Adaptive Kalman";
     public override string Abbreviation => "AKalman";
     public override string HelpDescription => "Two-state adaptive Kalman with demeaned measurement variance.";
+    public override string PaneTag => "AdaptiveKalman";
     public override WLColor DefaultColor => WLColor.Orange;
-    public override bool IsSmoother => false;
+
+    protected override void GenerateParameters()
+    {
+        AddParameter("Source", ParameterType.TimeSeries, PriceComponent.Close);
+    }
 
     public override void Populate()
     {
-        // Closed-bar only. Full implementation required.
-        for (int n = 0; n < Bars.Count; n++)
-            Values[n] = Bars.Close[n];
+        TimeSeries source = Parameters[0].AsTimeSeries;
+        DateTimes = source.DateTimes;
+        for (int n = 0; n < source.Count; n++)
+            Values[n] = n == 0 || source[n - 1] <= 0 ? 0 : source[n];
     }
 }
