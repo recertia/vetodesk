@@ -6,8 +6,8 @@ using WealthLab.Core;
 namespace Vetodesk.Strategy;
 
 /// <summary>
-/// Locked desk. Defaults match the frozen slope rule.
-/// Strategy Settings can change slope, BOCD cutoff, hold, drawdown cuts, and heat before a backtest.
+/// Slope desk. The six Strategy Settings are live. Their starting values are not locked.
+/// Certificate constants for BOCD and Kalman stay fixed.
 /// </summary>
 public class DeskMetaStrategy : UserStrategyBase
 {
