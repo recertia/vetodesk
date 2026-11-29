@@ -8,6 +8,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Vetodesk.Core\Vetodesk.Core.csproj" />
     <ProjectReference Include="..\Vetodesk.Indicators\Vetodesk.Indicators.csproj" />
-    <!-- Reference WealthLab.Core and WealthLab.Backtest from install path -->
+    <Reference Include="WealthLab.Core">
+      <HintPath>C:\Program Files\Quantacula, LLC\WealthLab 8\WealthLab.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="WealthLab.Backtest">
+      <HintPath>C:\Program Files\Quantacula, LLC\WealthLab 8\WealthLab.Backtest.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>
