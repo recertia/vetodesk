@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Vetodesk.Strategy</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vetodesk.Core\Vetodesk.Core.csproj" />
+    <ProjectReference Include="..\Vetodesk.Indicators\Vetodesk.Indicators.csproj" />
+    <!-- Reference WealthLab.Core and WealthLab.Backtest from install path -->
+  </ItemGroup>
+</Project>

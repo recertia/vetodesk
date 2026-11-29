@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Vetodesk.Indicators</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vetodesk.Core\Vetodesk.Core.csproj" />
+    <!-- Reference WealthLab.Core.dll from install path in local build -->
+  </ItemGroup>
+</Project>
