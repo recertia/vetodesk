@@ -14,28 +14,26 @@ public class DeskMetaStrategy : UserStrategyBase
 
     public override void Initialize(BarHistory bars)
     {
-        _kalman = new AdaptiveKalmanIndicator(bars.Close);
+        _kalman = new AdaptiveKalmanIndicator();
+        _kalman.Parameters[0].Value = bars.Close;
+        _kalman.Populate();
         PlotIndicator(_kalman);
+        StartIndex = 2;
     }
 
     public override void Execute(BarHistory bars, int idx)
     {
-        if (_kalman == null || idx < 1)
+        if (_kalman == null || idx < StartIndex)
             return;
 
-        double innov = _kalman[idx];
+        double innov = _kalman.Values[idx];
         if (double.IsNaN(innov) || double.IsInfinity(innov))
             return;
 
-        // Simple policy: long when normalized innovation > 0.5, exit when < -0.5.
-        // Hard sizer (when selected) will cap heat.
-        if (innov > 0.5 && !HasOpenPosition(bars, PositionType.Long))
-        {
+        bool longOpen = HasOpenPosition(bars, PositionType.Long);
+        if (innov > 0 && !longOpen)
             PlaceTrade(bars, TransactionType.Buy, OrderType.Market);
-        }
-        else if (innov < -0.5 && HasOpenPosition(bars, PositionType.Long))
-        {
+        else if (innov < 0 && longOpen)
             PlaceTrade(bars, TransactionType.Sell, OrderType.Market);
-        }
     }
 }

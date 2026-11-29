@@ -1,12 +1,10 @@
 using WealthLab.Core;
 using WealthLab.Backtest;
-using Vetodesk.Core;
 
 namespace Vetodesk.Strategy;
 
 /// <summary>
-/// Hard-risk position sizer. Caps notional at 20 percent of equity.
-/// Returns 0 only on invalid inputs.
+/// Hard-risk position sizer. Caps heat at 0.2. Returns share count.
 /// </summary>
 public class DeskPositionSizer : PositionSizerBase
 {
@@ -17,8 +15,8 @@ public class DeskPositionSizer : PositionSizerBase
         if (basisPrice <= 0 || equity <= 0 || double.IsNaN(basisPrice) || double.IsNaN(equity))
             return 0;
 
-        double heat = Math.Min(Certificate.MaxHeat, 0.2);
-        double dollars = heat * equity;
+        const double maxHeat = 0.2;
+        double dollars = maxHeat * equity;
         if (cash > 0 && dollars > cash)
             dollars = cash;
 
