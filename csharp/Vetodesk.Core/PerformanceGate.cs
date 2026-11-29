@@ -8,7 +8,7 @@ public enum GateAction
 }
 
 /// <summary>
-/// Trading-rule values. Frozen is the certified default. A strategy may replace DeskRun.Rule before a bar.
+/// Trading-rule values the strategy sliders own. Defaults are the starting slider positions, not a lock.
 /// </summary>
 public readonly struct GateRule
 {
@@ -19,7 +19,7 @@ public readonly struct GateRule
     public double FlatDrawdown { get; init; }
     public double MaxHeat { get; init; }
 
-    public static GateRule Frozen => new()
+    public static GateRule Defaults => new()
     {
         SlopeThreshold = PerformanceGate.SlopeThreshold,
         ChangeCutoff = PerformanceGate.ChangeCutoff,
@@ -32,12 +32,12 @@ public readonly struct GateRule
 
 public static class DeskRun
 {
-    public static GateRule Rule = GateRule.Frozen;
+    public static GateRule Rule = GateRule.Defaults;
 }
 
 /// <summary>
-/// Pre-registered gates. BOCD change is an input scalar only.
-/// Decide is the residual baseline. DecideSlope is the slope-under-quiet-regime rule.
+/// Decide is the residual baseline and stays on its constants.
+/// DecideSlope and Size take the slider rule. Defaults apply only when no rule is passed.
 /// </summary>
 public static class PerformanceGate
 {
@@ -66,7 +66,7 @@ public static class PerformanceGate
     }
 
     public static GateAction DecideSlope(double slope, double change, bool longOpen, int barsSinceEntry, double drawdown)
-        => DecideSlope(slope, change, longOpen, barsSinceEntry, drawdown, GateRule.Frozen);
+        => DecideSlope(slope, change, longOpen, barsSinceEntry, drawdown, GateRule.Defaults);
 
     public static GateAction DecideSlope(double slope, double change, bool longOpen, int barsSinceEntry, double drawdown, GateRule rule)
     {
@@ -88,7 +88,7 @@ public static class PerformanceGate
     }
 
     public static (double Shares, double Peak) Size(double basisPrice, double equity, double cash, double peak)
-        => Size(basisPrice, equity, cash, peak, GateRule.Frozen);
+        => Size(basisPrice, equity, cash, peak, GateRule.Defaults);
 
     public static (double Shares, double Peak) Size(double basisPrice, double equity, double cash, double peak, GateRule rule)
     {
