@@ -1,26 +1,23 @@
-using WealthLab.Core;
+using Vetodesk.Core;
 using WealthLab.Backtest;
+using WealthLab.Core;
 
 namespace Vetodesk.Strategy;
 
 /// <summary>
-/// Hard-risk position sizer. Caps heat at 0.2. Returns share count.
+/// Hard-risk position sizer. Full heat 0.2, half at -15% from peak, zero at -25%.
+/// Peak is tracked from the equity argument. No feedback into BOCD or Kalman.
 /// </summary>
 public class DeskPositionSizer : PositionSizerBase
 {
+    private double _peak;
+
     public override string Name => "Desk Hard Sizer";
 
     public override double SizePosition(Transaction t, BarHistory bars, int idx, double basisPrice, double equity, double cash)
     {
-        if (basisPrice <= 0 || equity <= 0 || double.IsNaN(basisPrice) || double.IsNaN(equity))
-            return 0;
-
-        const double maxHeat = 0.2;
-        double dollars = maxHeat * equity;
-        if (cash > 0 && dollars > cash)
-            dollars = cash;
-
-        double shares = Math.Floor(dollars / basisPrice);
-        return shares < 1 ? 0 : shares;
+        var sized = PerformanceGate.Size(basisPrice, equity, cash, _peak);
+        _peak = sized.Peak;
+        return sized.Shares;
     }
 }
