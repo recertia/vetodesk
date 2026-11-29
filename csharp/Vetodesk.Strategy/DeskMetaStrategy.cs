@@ -6,8 +6,9 @@ using WealthLab.Core;
 namespace Vetodesk.Strategy;
 
 /// <summary>
-/// Locked desk. Entry requires |innovation| > 1.5 and BOCD change < 0.05.
-/// Signal exit waits 8 bars. A -25% book drawdown forces a flat.
+/// Locked desk. Long only when Kalman slope is positive and BOCD change is below 0.05.
+/// Exit after 8 bars when the slope turns down or the regime is no longer quiet.
+/// A -25% book drawdown forces a flat.
 /// </summary>
 public class DeskMetaStrategy : UserStrategyBase
 {
@@ -37,8 +38,10 @@ public class DeskMetaStrategy : UserStrategyBase
     {
         if (_kalman == null || _bocd == null || idx < StartIndex)
             return;
+        if (idx >= _kalman.Slope.Length)
+            return;
 
-        double innov = _kalman.Values[idx];
+        double slope = _kalman.Slope[idx];
         double change = _bocd.Values[idx];
         double equity = CurrentEquity;
         if (double.IsFinite(equity) && equity > _peakEquity)
@@ -50,7 +53,7 @@ public class DeskMetaStrategy : UserStrategyBase
             _entryBar = idx;
         int held = longOpen ? idx - _entryBar : 0;
 
-        var action = PerformanceGate.Decide(innov, change, longOpen, held, drawdown);
+        var action = PerformanceGate.DecideSlope(slope, change, longOpen, held, drawdown);
         if (action == GateAction.Sell)
         {
             PlaceTrade(bars, TransactionType.Sell, OrderType.Market);
