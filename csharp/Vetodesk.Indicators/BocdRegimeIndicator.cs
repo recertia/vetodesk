@@ -1,3 +1,4 @@
+using Vetodesk.Core;
 using WealthLab.Core;
 
 namespace Vetodesk.Indicators;
@@ -11,7 +12,7 @@ public class BocdRegimeIndicator : IndicatorBase
 
     public override string Name => "BOCD Regime";
     public override string Abbreviation => "BOCD";
-    public override string HelpDescription => "Bayesian Online Changepoint Detection regime label. One-way: does not read Kalman.";
+    public override string HelpDescription => "Bayesian Online Changepoint Detection change probability. Does not read the Kalman filter.";
     public override string PaneTag => "BOCD";
     public override WLColor DefaultColor => WLColor.DodgerBlue;
 
@@ -24,7 +25,17 @@ public class BocdRegimeIndicator : IndicatorBase
     {
         TimeSeries source = Parameters[0].AsTimeSeries;
         DateTimes = source.DateTimes;
+        var state = Bocd.Fresh();
         for (int n = 0; n < source.Count; n++)
-            Values[n] = 0;
+        {
+            if (n == 0 || source[n - 1] <= 0 || source[n] <= 0)
+            {
+                Values[n] = 0;
+                continue;
+            }
+            var step = Bocd.Step(state, Math.Log(source[n] / source[n - 1]));
+            state = step.State;
+            Values[n] = step.Change;
+        }
     }
 }
