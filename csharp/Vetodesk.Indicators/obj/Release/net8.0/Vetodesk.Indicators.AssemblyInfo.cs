@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Vetodesk.Indicators")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aa4e7787e5d6d1a1f0275cf474a7958c1771057d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+648d00db44999f7ff00ed5ca175ee68574c7b880")]
 [assembly: System.Reflection.AssemblyProductAttribute("Vetodesk.Indicators")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Vetodesk.Indicators")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

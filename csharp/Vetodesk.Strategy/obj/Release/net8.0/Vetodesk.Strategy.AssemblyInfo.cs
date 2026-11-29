@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Vetodesk.Strategy")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aa4e7787e5d6d1a1f0275cf474a7958c1771057d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7d9ccbb7cd24953e26997badbc2adf14425e32eb")]
 [assembly: System.Reflection.AssemblyProductAttribute("Vetodesk.Strategy")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Vetodesk.Strategy")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
