@@ -8,6 +8,34 @@ public enum GateAction
 }
 
 /// <summary>
+/// Trading-rule values. Frozen is the certified default. A strategy may replace DeskRun.Rule before a bar.
+/// </summary>
+public readonly struct GateRule
+{
+    public double SlopeThreshold { get; init; }
+    public double ChangeCutoff { get; init; }
+    public int MinHoldBars { get; init; }
+    public double HalfDrawdown { get; init; }
+    public double FlatDrawdown { get; init; }
+    public double MaxHeat { get; init; }
+
+    public static GateRule Frozen => new()
+    {
+        SlopeThreshold = PerformanceGate.SlopeThreshold,
+        ChangeCutoff = PerformanceGate.ChangeCutoff,
+        MinHoldBars = PerformanceGate.MinHoldBars,
+        HalfDrawdown = PerformanceGate.HalfDrawdown,
+        FlatDrawdown = PerformanceGate.FlatDrawdown,
+        MaxHeat = Certificate.MaxHeat
+    };
+}
+
+public static class DeskRun
+{
+    public static GateRule Rule = GateRule.Frozen;
+}
+
+/// <summary>
 /// Pre-registered gates. BOCD change is an input scalar only.
 /// Decide is the residual baseline. DecideSlope is the slope-under-quiet-regime rule.
 /// </summary>
@@ -38,36 +66,46 @@ public static class PerformanceGate
     }
 
     public static GateAction DecideSlope(double slope, double change, bool longOpen, int barsSinceEntry, double drawdown)
+        => DecideSlope(slope, change, longOpen, barsSinceEntry, drawdown, GateRule.Frozen);
+
+    public static GateAction DecideSlope(double slope, double change, bool longOpen, int barsSinceEntry, double drawdown, GateRule rule)
     {
-        if (!double.IsFinite(slope) || !double.IsFinite(change) || !double.IsFinite(drawdown))
+        if (!double.IsFinite(slope) || !double.IsFinite(change) || !double.IsFinite(drawdown)
+            || !double.IsFinite(rule.SlopeThreshold) || !double.IsFinite(rule.ChangeCutoff) || !double.IsFinite(rule.FlatDrawdown)
+            || rule.MinHoldBars < 0)
             return GateAction.None;
 
-        if (longOpen && drawdown <= FlatDrawdown)
+        if (longOpen && drawdown <= rule.FlatDrawdown)
             return GateAction.Sell;
 
-        if (longOpen && barsSinceEntry >= MinHoldBars && (slope < SlopeThreshold || change >= ChangeCutoff))
+        if (longOpen && barsSinceEntry >= rule.MinHoldBars && (slope < rule.SlopeThreshold || change >= rule.ChangeCutoff))
             return GateAction.Sell;
 
-        if (!longOpen && drawdown > FlatDrawdown && slope > SlopeThreshold && change < ChangeCutoff)
+        if (!longOpen && drawdown > rule.FlatDrawdown && slope > rule.SlopeThreshold && change < rule.ChangeCutoff)
             return GateAction.Buy;
 
         return GateAction.None;
     }
 
     public static (double Shares, double Peak) Size(double basisPrice, double equity, double cash, double peak)
+        => Size(basisPrice, equity, cash, peak, GateRule.Frozen);
+
+    public static (double Shares, double Peak) Size(double basisPrice, double equity, double cash, double peak, GateRule rule)
     {
-        if (basisPrice <= 0 || equity <= 0 || !double.IsFinite(basisPrice) || !double.IsFinite(equity))
+        if (basisPrice <= 0 || equity <= 0 || !double.IsFinite(basisPrice) || !double.IsFinite(equity)
+            || !double.IsFinite(rule.MaxHeat) || rule.MaxHeat <= 0
+            || !double.IsFinite(rule.HalfDrawdown) || !double.IsFinite(rule.FlatDrawdown))
             return (0, double.IsFinite(peak) ? peak : 0);
 
         if (!double.IsFinite(peak) || peak <= 0 || equity > peak)
             peak = equity;
 
         double drawdown = (equity - peak) / peak;
-        if (drawdown <= FlatDrawdown)
+        if (drawdown <= rule.FlatDrawdown)
             return (0, peak);
 
-        double dollars = Certificate.MaxHeat * equity;
-        if (drawdown <= HalfDrawdown)
+        double dollars = rule.MaxHeat * equity;
+        if (drawdown <= rule.HalfDrawdown)
             dollars *= 0.5;
         if (cash > 0 && dollars > cash)
             dollars = cash;
