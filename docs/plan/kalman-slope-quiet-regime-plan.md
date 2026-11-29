@@ -3,7 +3,7 @@
 *(Pre-registered replacement for residual gate)*
 
 **Date:** 2026-11-28
-**Status:** Specification for implementation. Not yet coded.
+**Status:** Implemented. The six trading parameters are unfrozen as of 2026-11-29 and live on the strategy sliders. This table is the starting slider position, not a lock. See `docs/contracts/slider-parameters.md`.
 **Acceptance window:** 2010-01-01 to 2026-11-27, costed at 10 bps round-trip.
 **Baseline:** Residual-gate numbers on the same window.
 
@@ -16,19 +16,22 @@ Replace the residual (normalized innovation) entry with a trade on the Kalman sl
 - BOCD never reads Kalman state or output.
 - Kalman receives only the scalar BOCD change probability.
 - PositionSizer receives no feedback into BOCD or Kalman.
-- Hard heat cap remains 0.2.
 - Closed-bar only, prefix-invariant, fail-closed on NaN/Inf.
-- New thresholds must clear DSR + CPCV + control-region checks before a signed certificate.
+- Certificate constants (hazard, prior, base Q/R, modulation, EWMA) stay fixed.
+- New observation-model changes must clear DSR + CPCV + control-region checks before a signed certificate.
 
-## 3. Pre-Registered Parameters
+Heat, slope threshold, BOCD cutoff, hold, and the two drawdown cuts are strategy sliders. They are not in this lock.
 
-| Parameter | Value | Notes |
+## 3. Starting Slider Values
+
+| Parameter | Starting value | Notes |
 |-----------|-------|-------|
-| Slope entry threshold | 0 | Long when slope > 0 |
+| Slope entry threshold | 0 | Long when slope is above the slider |
 | BOCD change cutoff | 0.05 | Quiet regime |
 | Minimum hold bars | 8 | Same as residual gate |
-| Book heat cut (half size) | −15% from peak | Unchanged |
-| Book heat flat | −25% from peak | Unchanged |
+| Book heat cut (half size) | −15% from peak | Slider |
+| Book heat flat | −25% from peak | Slider |
+| Max heat | 0.20 | Slider, range 0.05 to 0.50 |
 | Round-trip cost for acceptance | 10 bps | Unchanged |
 
 ## 4. Component Changes
@@ -46,17 +49,16 @@ Replace the residual (normalized innovation) entry with a trade on the Kalman sl
 **File:** `csharp/Vetodesk.Strategy/DeskMetaStrategy.cs`
 
 - Construct both indicators on `bars.Close` and call `Populate`.
+- Read the six Strategy Settings and publish them as the live rule.
 - In `Execute`:
   - Read `slope = _kalman.Slope[idx]` and `change = _bocd.Values[idx]`.
   - Fail-closed on NaN/Inf.
-  - Entry: `slope > 0 && change < 0.05 && !HasOpenPosition` → Buy market.
-  - Exit: `HasOpenPosition && barsSinceEntry >= 8 && (slope < 0 || change >= 0.05)` → Sell market.
-  - Forced flat at −25% drawdown (same as residual gate).
+  - Entry and exit use the live slider rule, not hard-coded constants.
   - No same-bar reverse.
 
 ### 4.3 DeskPositionSizer
 
-Unchanged from the residual-gate plan. Continues to honor the yellow / drawdown state.
+Reads the same live rule for heat and the two drawdown cuts.
 
 ## 5. Acceptance Test
 
@@ -67,23 +69,23 @@ On the identical 2010-01-01 → 2026-11-27 window with 10 bps round-trip:
 - Costed Sharpe ≥ residual-gate costed Sharpe.
 - Max DD no worse than residual-gate max DD.
 
-Full-sample CAGR is not an acceptance criterion.
+Full-sample CAGR is not an acceptance criterion. Later slider moves are operator runs. They are not a retune of this acceptance result.
 
 ## 6. Implementation Order
 
 1. Extend `AdaptiveKalmanIndicator` to expose the slope series.
 2. Update `DeskMetaStrategy` to use slope + quiet BOCD instead of residual.
-3. Keep the existing min-hold and book-heat logic.
+3. Keep the existing min-hold and book-heat logic as slider defaults.
 4. Build, copy, run the costed 2010–2026 backtest.
-5. If it beats the residual-gate baseline, freeze the parameters and proceed to the DSR/CPCV gate.
+5. Expose the six trading parameters as WealthLab sliders and stop treating them as frozen.
 
 ## 7. Risks
 
 | Risk | Mitigation |
 |------|------------|
 | Slope is still noise | Acceptance requires it to beat the residual gate on the registered window |
-| BOCD cutoff too tight | 0.05 is pre-registered; raise only via new proposal |
+| Slider moved after the acceptance run | The acceptance result stands for the starting values. A later slider setting is a separate run |
 | Slope series not available | Indicator must expose it before the strategy is wired |
-| Overfit to acceptance window | Parameters frozen before the test; no retune on this sample |
+| Overfit by moving sliders on the same sample | Sliders are allowed. They do not rewrite the recorded acceptance result |
 
-This plan replaces the residual entry. The residual-gate numbers remain the baseline that the slope rule must beat.
+This plan replaces the residual entry. The residual-gate numbers remain the baseline that the slope rule must beat. The residual `Decide` path stays on its own constants.
