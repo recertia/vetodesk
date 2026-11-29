@@ -6,7 +6,7 @@ export const CERTIFICATE = {
   kappa0: 1,
   alpha0: 1,
   beta0: 1e-4,
-  baseQrRatio: 0.02,
+  baseQrRatio: 0.01,
   volatilityExponent: 1,
   bocdModulation: 6,
   sigmaRef: 0.01,
@@ -237,7 +237,8 @@ export function freshKalman(logPrice: number): Kalman {
 
 export function kalmanStep(state: Kalman, logPrice: number, logReturn: number, change: number) {
   const { ewma, sigmaRef, baseQrRatio, volatilityExponent, bocdModulation } = CERTIFICATE;
-  const varEwma = ewma * state.varEwma + (1 - ewma) * logReturn * logReturn;
+  const demeaned = logReturn - state.slope;
+  const varEwma = ewma * state.varEwma + (1 - ewma) * demeaned * demeaned;
   const measurement = Math.max(varEwma, 1e-12);
   const sigma = Math.sqrt(measurement);
   const q =
