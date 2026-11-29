@@ -8,8 +8,8 @@ public enum GateAction
 }
 
 /// <summary>
-/// Pre-registered performance gate from docs/plan/desk-performance-gate-plan.md.
-/// BOCD change is an input scalar only. This type does not read Kalman state.
+/// Pre-registered gates. BOCD change is an input scalar only.
+/// Decide is the residual baseline. DecideSlope is the slope-under-quiet-regime rule.
 /// </summary>
 public static class PerformanceGate
 {
@@ -18,6 +18,7 @@ public static class PerformanceGate
     public const int MinHoldBars = 8;
     public const double HalfDrawdown = -0.15;
     public const double FlatDrawdown = -0.25;
+    public const double SlopeThreshold = 0;
 
     public static GateAction Decide(double innov, double change, bool longOpen, int barsSinceEntry, double drawdown)
     {
@@ -31,6 +32,23 @@ public static class PerformanceGate
             return GateAction.Sell;
 
         if (!longOpen && drawdown > FlatDrawdown && Math.Abs(innov) > InnovThreshold && change < ChangeCutoff)
+            return GateAction.Buy;
+
+        return GateAction.None;
+    }
+
+    public static GateAction DecideSlope(double slope, double change, bool longOpen, int barsSinceEntry, double drawdown)
+    {
+        if (!double.IsFinite(slope) || !double.IsFinite(change) || !double.IsFinite(drawdown))
+            return GateAction.None;
+
+        if (longOpen && drawdown <= FlatDrawdown)
+            return GateAction.Sell;
+
+        if (longOpen && barsSinceEntry >= MinHoldBars && (slope < SlopeThreshold || change >= ChangeCutoff))
+            return GateAction.Sell;
+
+        if (!longOpen && drawdown > FlatDrawdown && slope > SlopeThreshold && change < ChangeCutoff)
             return GateAction.Buy;
 
         return GateAction.None;
