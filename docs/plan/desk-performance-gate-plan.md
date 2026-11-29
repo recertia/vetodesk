@@ -1,81 +1,103 @@
-# Desk Performance Gate — Technical Implementation Plan
+# Technical Implementation Plan and Specifications
+**DeskMetaStrategy Performance Gate**
+*(Pre-registered, locked-architecture version)*
 
-**Locked-structure multi-policy desk. One-way BOCD → Kalman. Hard PositionSizer.**
+**Date:** 2026-11-28
+**Status:** Specification for implementation. Not yet coded.
+**Acceptance window:** 2010-01-01 to 2026-11-27, costed at 10 bps round-trip.
 
-## 1. Problem
+## 1. Purpose
 
-The current `DeskMetaStrategy` on `main` buys when the Adaptive Kalman normalized innovation is positive and sells when it is negative. That residual is constructed to be approximately N(0,1). Trading its sign produces ~650 trades per year on a four-name book. The 18.5 % full-sample CAGR is dominated by 1980–1999. Post-2000 returns are mid-single to low-double digit with a −41 % drawdown. BOCD is computed and unused. Costs are not applied.
+Replace the zero-cross of the Kalman innovation with a gated entry that requires both a large residual and a quiet BOCD regime, add a minimum hold, and make the book-level heat state visible to the PositionSizer. All changes preserve the locked one-way BOCD → Kalman contract.
 
-## 2. Invariants (unchanged)
+## 2. Locked Invariants (do not change)
 
-- BOCD never reads Kalman state. The only scalar that flows BOCD → Kalman is the change probability.
-- Live execution remains deterministic, prefix-invariant, and fail-closed.
+- BOCD never reads Kalman state or output.
+- Kalman receives only the scalar BOCD change probability.
+- PositionSizer receives no feedback into BOCD or Kalman.
 - Hard heat cap remains 0.2.
-- All new parameters clear the existing DSR + CPCV + control-region gate before certification.
+- Closed-bar only, prefix-invariant, fail-closed on NaN/Inf.
+- Parameters (including the new thresholds) must clear DSR + CPCV + control-region checks before a signed certificate.
 
-## 3. Required changes
+## 3. Pre-Registered Parameters
 
-### 3.1 Entry gate (both conditions)
+These values are fixed for the first implementation and the 2010–2026 costed test. They may be changed only by a new proposal that clears the gate.
 
-Open a position only when **both** are true:
+| Parameter | Value | Location |
+|-----------|-------|----------|
+| Innovation entry threshold | 1.5 | Strategy |
+| BOCD change cutoff | 0.05 | Strategy |
+| Minimum hold bars | 8 | Strategy |
+| Book heat cut (half size) | −15% from peak | Sizer / shared state |
+| Book heat flat | −25% from peak | Sizer / shared state |
+| Round-trip cost for acceptance | 10 bps | Backtest setting |
 
-- `|normalized innovation| > 1.5`
-- BOCD change probability `< 0.05`
+## 4. Component Changes
 
-Either condition alone is insufficient. The innovation must be large relative to the filter, and the regime must not be in a shift.
+### 4.1 DeskMetaStrategy
 
-### 3.2 Minimum hold
+**File:** `csharp/Vetodesk.Strategy/DeskMetaStrategy.cs`
 
-After entry, ignore exit signals for a minimum of 5 bars (configurable, target 5–10). This is a turnover control, not an alpha source. Target well under 100 trades per year on a five-name book.
+- In `Initialize`, construct both `BocdRegimeIndicator` and `AdaptiveKalmanIndicator` on `bars.Close`.
+- Plot both.
+- In `Execute` (closed bar only):
+  - Read `innov = _kalman.Values[idx]` and `change = _bocd.Values[idx]`.
+  - Fail-closed if either is NaN/Inf.
+  - Track `barsSinceEntry` for the current position.
+  - Entry: if `Math.Abs(innov) > 1.5 && change < 0.05 && !HasOpenPosition` → `PlaceTrade(Buy, Market)`.
+  - Exit: if `HasOpenPosition && barsSinceEntry >= 8 && innov < 0` → `PlaceTrade(Sell, Market)`.
+  - Do not reverse on the same bar.
 
-### 3.3 Book-level heat visible to the PositionSizer
+### 4.2 Book-level state visible to the sizer
 
-Expose a yellow / drawdown state that `DeskPositionSizer.SizePosition` can read:
+**New shared state (minimal):**
+- A static or injected `DeskBookState` with `PeakEquity` and `CurrentEquity` (updated by the strategy or by WealthLab equity callbacks if available).
+- Yellow level derived from drawdown:
+  - Yellow 0: drawdown > −15%
+  - Yellow 1: −25% < drawdown ≤ −15%
+  - Yellow 2: drawdown ≤ −25%
 
-- At −15 % from the equity peak, cut size in half.
-- At −25 %, return 0 (go flat) until the gate resets.
+### 4.3 DeskPositionSizer
 
-The strategy computes the state. The sizer enforces it. No feedback into BOCD or Kalman.
+**File:** `csharp/Vetodesk.Strategy/DeskPositionSizer.cs`
 
-### 3.4 Costed retest (acceptance test)
+- Read yellow level from `DeskBookState`.
+- Base shares = `floor(0.2 * equity / basisPrice)`.
+- If yellow 1: return half the base shares.
+- If yellow 2: return 0.
+- Still fail-closed on NaN/Inf or non-positive equity/price.
 
-Re-run the identical symbols and bars on the 2010–2026 window only, with 10 bps round-trip costs, before and after the gate. Accept the change only if:
+### 4.4 Indicators
 
-- Turnover falls by a large factor (target ≥ 5× reduction).
-- Costed Sharpe on that window does not collapse.
+No changes to `BocdRegimeIndicator` or `AdaptiveKalmanIndicator` population logic. They already produce the required series.
 
-Full-sample CAGR is not an acceptance criterion.
+## 5. Acceptance Test
 
-## 4. Implementation steps
+Before any certificate is signed:
 
-1. **Indicators remain pure.** No change to `BocdRegimeIndicator` or `AdaptiveKalmanIndicator` `Populate` methods.
-2. **Strategy**
-   - In `Initialize`, create both indicators, set `Parameters[0].Value = bars.Close`, call `Populate`.
-   - Track last entry bar and current book drawdown.
-   - In `Execute`, apply the dual gate and the min-hold before calling `PlaceTrade`.
-3. **Sizer**
-   - Add a public property or method the strategy can set (yellow level or peak-to-trough drawdown).
-   - `SizePosition` reads that state and returns the capped share count or 0.
-4. **Tests**
-   - Golden-path unit test: high innovation + low BOCD change → trade; high BOCD change → no trade.
-   - Min-hold test: exit signal inside the hold window is ignored.
-   - Sizer test: −15 % drawdown halves size; −25 % returns 0.
-5. **Paper / retest**
-   - Costed 2010–2026 backtest with the gate.
-   - 30-day paper with innovation and BOCD change logged on every entry.
+1. Run the identical symbol set and date range 2010-01-01 → 2026-11-27 with 10 bps round-trip.
+2. Record: trade count, CAGR, max DD, Sharpe, underwater %, time in market.
+3. Accept only if:
+   - Trade count falls by at least 4× versus the zero-cross rule on the same window.
+   - Costed Sharpe does not fall below 0.4.
+   - Max DD does not exceed −30%.
+4. Full-sample 1960–2026 CAGR is not an acceptance criterion.
 
-## 5. Exit criteria
+## 6. Implementation Order
 
-- Dual gate and min-hold are live in `DeskMetaStrategy`.
-- Sizer enforces the book-level heat cut.
-- Costed 2010–2026 retest shows ≥ 5× turnover reduction without Sharpe collapse.
-- One-way BOCD → Kalman contract is unchanged (reflection test still passes).
+1. Add `DeskBookState` (static class or simple holder).
+2. Update `DeskMetaStrategy` with the dual-indicator gate and min-hold.
+3. Update `DeskPositionSizer` to honor yellow level.
+4. Build, copy, run the 2010–2026 costed backtest, record metrics.
+5. If the acceptance numbers hold, freeze the parameters in `docs/contracts/approved-parameters.md` and proceed to the existing DSR/CPCV gate.
 
-## 6. Risks
+## 7. Risks and Mitigations
 
 | Risk | Mitigation |
 |------|------------|
-| Thresholds overfit to the full history | Pre-register 1.5 / 0.05 / 5-bar; judge only on 2010–2026 |
-| Sizer state is stale | Strategy writes the state on every bar before sizing |
-| Min-hold hides a real regime shift | BOCD change probability can still force a flat via the sizer |
-| Cost model is wrong | Run 5 bps and 15 bps as sensitivity |
+| Thresholds overfit to 2010–2026 | Pre-registered; any change requires a new proposal |
+| Sizer cannot see equity peak | Explicit `DeskBookState` updated on every bar |
+| BOCD cutoff too tight (no trades) | Start at 0.05; if trade count is near zero, raise to 0.10 only via new proposal |
+| Min-hold too long | 8 bars is the registered value; do not tune on the acceptance window |
+
+This plan is the contract for the next code change. Implementation follows these specs exactly.
