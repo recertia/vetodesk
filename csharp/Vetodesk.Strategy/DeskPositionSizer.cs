@@ -5,8 +5,8 @@ using WealthLab.Core;
 namespace Vetodesk.Strategy;
 
 /// <summary>
-/// Hard-risk position sizer. Reads the rule published by DeskMetaStrategy.
-/// Defaults are the frozen heat and drawdown cuts when the strategy has not published yet.
+/// Reads the rule published by DeskMetaStrategy, including the live heat and drawdown sliders.
+/// Slider defaults apply only when the strategy has not published yet.
 /// </summary>
 public class DeskPositionSizer : PositionSizerBase
 {
