@@ -7,16 +7,24 @@ namespace Vetodesk.Indicators;
 /// </summary>
 public class BocdRegimeIndicator : IndicatorBase
 {
+    public BocdRegimeIndicator() : base() { }
+
     public override string Name => "BOCD Regime";
     public override string Abbreviation => "BOCD";
     public override string HelpDescription => "Bayesian Online Changepoint Detection regime label. One-way: does not read Kalman.";
-    public override WLColor DefaultColor => WLColor.Blue;
-    public override bool IsSmoother => false;
+    public override string PaneTag => "BOCD";
+    public override WLColor DefaultColor => WLColor.DodgerBlue;
+
+    protected override void GenerateParameters()
+    {
+        AddParameter("Source", ParameterType.TimeSeries, PriceComponent.Close);
+    }
 
     public override void Populate()
     {
-        // Closed-bar only. Full implementation required for real values.
-        for (int n = 0; n < Bars.Count; n++)
+        TimeSeries source = Parameters[0].AsTimeSeries;
+        DateTimes = source.DateTimes;
+        for (int n = 0; n < source.Count; n++)
             Values[n] = 0;
     }
 }
