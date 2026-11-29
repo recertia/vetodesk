@@ -1,5 +1,6 @@
 using Vetodesk.Core;
 using WealthLab.Core;
+using WealthLab.Indicators;
 
 namespace Vetodesk.Indicators;
 
