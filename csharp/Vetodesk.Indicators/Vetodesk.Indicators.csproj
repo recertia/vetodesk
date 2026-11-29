@@ -4,9 +4,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Vetodesk.Indicators</RootNamespace>
+    <WealthLabDir Condition="'$(WealthLabDir)' == ''">C:\Program Files\Quantacula, LLC\WealthLab 8</WealthLabDir>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vetodesk.Core\Vetodesk.Core.csproj" />
-    <!-- Reference WealthLab.Core.dll from install path in local build -->
+    <Reference Include="WealthLab.Core">
+      <HintPath>$(WealthLabDir)\WealthLab.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>
