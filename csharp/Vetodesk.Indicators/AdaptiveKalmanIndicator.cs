@@ -5,15 +5,18 @@ using WealthLab.Indicators;
 namespace Vetodesk.Indicators;
 
 /// <summary>
-/// Adaptive two-state Kalman. The only BOCD input is the change probability.
+/// Adaptive two-state Kalman. Values is the normalized innovation.
+/// Slope is the filtered velocity. The only BOCD input is the change probability.
 /// </summary>
 public class AdaptiveKalmanIndicator : IndicatorBase
 {
     public AdaptiveKalmanIndicator() : base() { }
 
+    public double[] Slope { get; private set; } = System.Array.Empty<double>();
+
     public override string Name => "Adaptive Kalman";
     public override string Abbreviation => "AKalman";
-    public override string HelpDescription => "Normalized Kalman innovation. Measurement variance is the EWMA of the demeaned return.";
+    public override string HelpDescription => "Normalized Kalman innovation. Slope holds the filtered velocity.";
     public override string PaneTag => "AdaptiveKalman";
     public override WLColor DefaultColor => WLColor.Orange;
 
@@ -26,6 +29,7 @@ public class AdaptiveKalmanIndicator : IndicatorBase
     {
         TimeSeries source = Parameters[0].AsTimeSeries;
         DateTimes = source.DateTimes;
+        Slope = new double[source.Count];
         var bocd = Bocd.Fresh();
         KalmanState? kalman = null;
         for (int n = 0; n < source.Count; n++)
@@ -33,6 +37,7 @@ public class AdaptiveKalmanIndicator : IndicatorBase
             if (n == 0 || source[n - 1] <= 0 || source[n] <= 0)
             {
                 Values[n] = 0;
+                Slope[n] = 0;
                 continue;
             }
             double logReturn = Math.Log(source[n] / source[n - 1]);
@@ -43,6 +48,7 @@ public class AdaptiveKalmanIndicator : IndicatorBase
             var step = AdaptiveKalman.Step(kalman.Value, logPrice, logReturn, regime.Change);
             kalman = step.State;
             Values[n] = step.Normalized;
+            Slope[n] = step.State.Slope;
         }
     }
 }
