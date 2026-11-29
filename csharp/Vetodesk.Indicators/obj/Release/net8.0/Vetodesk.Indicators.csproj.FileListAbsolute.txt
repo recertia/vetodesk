@@ -1,0 +1,16 @@
+D:\vetodesk\csharp\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Indicators.deps.json
+D:\vetodesk\csharp\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Indicators.dll
+D:\vetodesk\csharp\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Indicators.pdb
+D:\vetodesk\csharp\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Core.dll
+D:\vetodesk\csharp\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Core.pdb
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.csproj.AssemblyReference.cache
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.GeneratedMSBuildEditorConfig.editorconfig
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.AssemblyInfoInputs.cache
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.AssemblyInfo.cs
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.csproj.CoreCompileInputs.cache
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.sourcelink.json
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.5D087DBE.Up2Date
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.dll
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\refint\Vetodesk.Indicators.dll
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\Vetodesk.Indicators.pdb
+D:\vetodesk\csharp\Vetodesk.Indicators\obj\Release\net8.0\ref\Vetodesk.Indicators.dll

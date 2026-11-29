@@ -1,0 +1,12 @@
+D:\vetodesk\csharp\Vetodesk.Core\bin\Release\net8.0\Vetodesk.Core.deps.json
+D:\vetodesk\csharp\Vetodesk.Core\bin\Release\net8.0\Vetodesk.Core.dll
+D:\vetodesk\csharp\Vetodesk.Core\bin\Release\net8.0\Vetodesk.Core.pdb
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.GeneratedMSBuildEditorConfig.editorconfig
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.AssemblyInfoInputs.cache
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.AssemblyInfo.cs
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.csproj.CoreCompileInputs.cache
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.sourcelink.json
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.dll
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\refint\Vetodesk.Core.dll
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\Vetodesk.Core.pdb
+D:\vetodesk\csharp\Vetodesk.Core\obj\Release\net8.0\ref\Vetodesk.Core.dll

@@ -1,0 +1,56 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "Vetodesk.Strategy/1.0.0": {
+        "dependencies": {
+          "Vetodesk.Core": "1.0.0",
+          "Vetodesk.Indicators": "1.0.0"
+        },
+        "runtime": {
+          "Vetodesk.Strategy.dll": {}
+        }
+      },
+      "Vetodesk.Core/1.0.0": {
+        "runtime": {
+          "Vetodesk.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Vetodesk.Indicators/1.0.0": {
+        "dependencies": {
+          "Vetodesk.Core": "1.0.0"
+        },
+        "runtime": {
+          "Vetodesk.Indicators.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Vetodesk.Strategy/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Vetodesk.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Vetodesk.Indicators/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
