@@ -1,32 +1,47 @@
 # Copies the built Vetodesk DLLs into the WealthLab 8 installation folder.
-# Run from the repo root or adjust paths as needed.
-# Requires admin rights if the target is under Program Files.
+# Close WealthLab first. The script used to stop on the first locked file,
+# so Vetodesk.Indicators.dll never got copied.
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 $wealthLabPath = "C:\Program Files\Quantacula, LLC\WealthLab 8"
 $solutionRoot = $PSScriptRoot
 
 $dlls = @(
-    @{ Source = "$solutionRoot\Vetodesk.Core\bin\Release\net8.0\Vetodesk.Core.dll"; Name = "Vetodesk.Core.dll" },
-    @{ Source = "$solutionRoot\Vetodesk.Indicators\bin\Release\net8.0\Vetodesk.Indicators.dll"; Name = "Vetodesk.Indicators.dll" },
-    @{ Source = "$solutionRoot\Vetodesk.Strategy\bin\Release\net8.0\Vetodesk.Strategy.dll"; Name = "Vetodesk.Strategy.dll" }
+    "Vetodesk.Core",
+    "Vetodesk.Indicators",
+    "Vetodesk.Strategy"
 )
 
 Write-Host "Target: $wealthLabPath"
+Write-Host "Close WealthLab before running this."
 Write-Host ""
 
-foreach ($dll in $dlls) {
-    if (-not (Test-Path $dll.Source)) {
-        Write-Warning "Source not found: $($dll.Source)"
-        Write-Warning "Build first: dotnet build $solutionRoot\Vetodesk.sln -c Release"
+$failed = 0
+foreach ($name in $dlls) {
+    $source = Join-Path $solutionRoot "$name\bin\Release\net8.0\$name.dll"
+    $dest = Join-Path $wealthLabPath "$name.dll"
+    if (-not (Test-Path $source)) {
+        Write-Warning "Missing build output: $source"
+        $failed++
         continue
     }
-
-    $dest = Join-Path $wealthLabPath $dll.Name
-    Copy-Item -Path $dll.Source -Destination $dest -Force
-    Write-Host "Copied $($dll.Name)"
+    try {
+        Copy-Item -Path $source -Destination $dest -Force -ErrorAction Stop
+        $written = Get-Item $dest
+        Write-Host "Copied $name.dll  ($($written.Length) bytes, $($written.LastWriteTime))"
+    }
+    catch {
+        Write-Warning "Could not copy $name.dll : $($_.Exception.Message)"
+        Write-Warning "Close WealthLab, then run this script again."
+        $failed++
+    }
 }
 
 Write-Host ""
-Write-Host "Done. Restart WealthLab 8 to load the DLLs."
+if ($failed -gt 0) {
+    Write-Host "$failed file(s) were not copied. Indicators will not appear until Vetodesk.Indicators.dll is in the target folder."
+    exit 1
+}
+Write-Host "All three DLLs are in the WealthLab folder. Start WealthLab."
+Write-Host "Indicators are under the Vetodesk.Indicators node in the indicator tree, not under Strategies."
