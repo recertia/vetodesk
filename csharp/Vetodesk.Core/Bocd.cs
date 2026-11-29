@@ -7,7 +7,7 @@ public static class Bocd
         internal List<Row> Rows = [];
     }
 
-    sealed class Row
+    internal sealed class Row
     {
         public double Mu;
         public double Kappa;
